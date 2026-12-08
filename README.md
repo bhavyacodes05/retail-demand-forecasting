@@ -1,31 +1,22 @@
-# Retail SKU Forecasting and Replenishment
+# Retail Demand Forecasting
 
-**Decision:** How many units of each priority SKU should a retail team plan for next week? This portfolio prototype predicts weekly UK unit sales and translates uncertainty into a transparent order-up-to target for review. It uses public data from another retailer, not Amazon data.
+How many units should a retailer plan for next week? This project compares simple forecasts and gradient boosting for 20 products using [UCI Online Retail](https://doi.org/10.24432/C5BW33) transactions. Models are compared on earlier weeks, then tested on the final eight.
 
-## Reproduce on Windows
+## What stood out
 
-Install Python 3.12. Open PowerShell in this folder and run:
+Gradient boosting had the lowest validation error. On the test weeks, its weighted absolute forecast error (WAPE) was 57.1%, versus 57.9% for a four-week average. But it underpredicted total units by 27.4%, compared with 3.0% for the average. For a first stocking pilot, I'd start with the four-week average and track how often it runs low.
 
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m unittest -v
-    .\.venv\Scripts\python.exe forecast.py
+The [stocking comparison](results/stocking_tradeoffs.csv) shows what changes when underforecasting is penalized more than overforecasting. These are what-if costs, not measured inventory costs. The data records sales, so it doesn't show demand lost to stockouts.
 
-On macOS/Linux replace the first command with `python3.12 -m venv .venv` and use `.venv/bin/python` thereafter. No API key or paid service is required. The first normal run caches UCI's 22.6 MiB ZIP under `data/`; Excel parsing can take a minute. If network access is blocked, download the ZIP from the source below and run the same command with `--source "C:/path/to/online+retail.zip"`. An extracted `Online Retail.xlsx` also works. Automatic downloads and cache loads verify the official archive SHA-256. This project ships no raw transactions or customer identifiers.
+## Run it
 
-## Data and evaluation
+Python 3.12, from PowerShell:
 
-- **Source:** Daqing Chen (2015), [Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail), UCI Machine Learning Repository, [DOI: 10.24432/C5BW33](https://doi.org/10.24432/C5BW33), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source contains 541,909 invoice lines from one UK non-store retailer; it includes wholesale buyers.
-- **Target:** Positive units sold, grouped by product code and complete Monday–Sunday week. Keep UK invoices, exclude cancellations, nonpositive quantity/price, and nonmerchandise-style product codes with a documented regex. This is gross observed sales, not net revenue, returns-adjusted sales or unconstrained demand. A missing SKU/week becomes zero observed sales, not proof of availability or no demand.
-- **Cohort:** Freeze the top 20 SKUs by units among SKUs with sales in at least 16 weeks strictly before June 6, 2011. This avoids selecting with validation or test data, and deliberately excludes cold-start products.
-- **Features and models:** Use only prior sales for lags and rolling summaries, plus product identity and an elapsed-week index. Compare last-week repeat, four-week repeat (a short-cycle proxy, not an annual seasonal baseline), trailing four-week mean and two histogram gradient boosting sizes. No year-over-year baseline is possible with one complete year and an eight-week holdout.
-- **Selection:** Expanding-history validation, using three nonoverlapping four-week blocks beginning June 6, July 18 and September 12, 2011. Choose the lowest pooled WAPE across the 240 SKU-week predictions. Freeze the choice and model fit before October 10. For eight subsequent weeks, forecast one week at a time, using earlier actuals only after they become available; this is not an eight-week forecast made in October.
-- **Metrics:** WAPE = sum of absolute errors / sum of observed units; MAE is the mean absolute error in units per SKU/week. Signed bias is total predicted minus observed units divided by observed units. Positive bias means overprediction. The output also reports data-filtering counts and the source hash.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe forecast.py
+.\.venv\Scripts\python.exe -m unittest
+```
 
-## Results and recommended action
-
-See [case study](CASE_STUDY.md) and the reproduced [metrics](results/metrics.json). The [holdout forecasts](results/holdout_predictions.csv) compare every candidate for each SKU-week; the [inventory illustration](results/inventory_plan.csv) uses the validation-selected model. Round its forecast plus a nonnegative per-SKU 90th percentile of past underprediction residuals up to the next unit. Actual order quantity would subtract inventory position and honor lead times, pack sizes and available budget. This illustration is not a guaranteed 90% service level, production deployment, live sales forecast or evidence that the policy reduces stockouts. Twelve calibration residuals per SKU are sparse; use pooled or quantile forecasts and a genuine stock/lead-time pilot before operational use.
-
-## Make it your own
-
-Before including the project on a résumé, reproduce it and explain one design choice. Then try a concrete extension: compare a simple pooled buffer versus the per-SKU buffer, keeping the holdout untouched until the choice is locked (or collect a new test period). Explain why lower forecast error and fewer stockouts are different goals.
+The first run downloads the public dataset automatically. See the [case study](CASE_STUDY.md) for the method and [results](results/) for forecasts and metrics.

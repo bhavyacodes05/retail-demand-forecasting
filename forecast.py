@@ -15,6 +15,8 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from threadpoolctl import threadpool_limits
 
+from stocking import compare_policies
+
 DATA_SHA256 = "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b"
 DATA_URL = "https://archive.ics.uci.edu/static/public/352/online+retail.zip"
 USE_COLS = ["InvoiceNo", "StockCode", "Quantity", "InvoiceDate", "UnitPrice", "Country"]
@@ -176,6 +178,9 @@ def run(source: Path, output: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     forecast.to_csv(output / "holdout_predictions.csv", index=False, float_format="%.3f")
     plan.to_csv(output / "inventory_plan.csv", index=False, float_format="%.3f")
+    compare_policies(oof, forecast).to_csv(
+        output / "stocking_tradeoffs.csv", index=False, float_format="%.3f",
+    )
     report = {
         "counts": counts,
         "source_sha256": file_hash(source),

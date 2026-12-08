@@ -1,4 +1,4 @@
-# When a lower forecast error still under-stocks
+# When the more accurate forecast runs low
 
 **Question.** Could a one-week sales forecast give a retail planner a better starting point than repeating the previous week? This project tests that question on 20 historical UK retail SKUs, then shows how to turn a forecast into a reviewable stock target.
 
@@ -19,3 +19,17 @@
 **Next experiment.** Obtain inventory-position and lead-time history; compare the simple baseline and a calibrated model in a fresh historical simulation with stockout and holding costs. Report asymmetric cost and service-level trade-offs by SKU volume, not just average error.
 
 [Method and instructions](README.md) · [Full metrics](results/metrics.json) · [UCI source](https://doi.org/10.24432/C5BW33)
+
+## What if shortages cost more?
+
+The [scenario report](results/stocking_tradeoffs.csv) charges one point per overforecast unit and either one, two, or four points per underforecast unit. It chooses the model for each scenario on the earlier validation weeks, then scores that choice on the last eight weeks. It compares the raw weekly forecasts, not the buffered inventory targets.
+
+With equal penalties, validation picks gradient boosting. With shortages costing twice as much, it picks the four-week average. On the holdout, that average scored 79,286 penalty points versus 89,123 for the original boosting model, about 11% lower. It also wins under the 4:1 assumption. These are assumed penalties, not currency, actual shortages, or proof of savings.
+
+## Reproduction notes
+
+The source is Daqing Chen's [Online Retail dataset](https://doi.org/10.24432/C5BW33), published by the UCI Machine Learning Repository under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No original invoice records or customer identifiers are bundled.
+
+The analysis uses complete Monday–Sunday weeks of UK sales. It excludes cancellations, nonpositive prices and quantities, and codes outside the merchandise-code filter. Priority products are chosen using sales strictly before June 6, 2011. Empty product-weeks indicate zero **recorded sales**, not necessarily zero demand. Features use prior weeks only. The last eight weeks are separate one-week-ahead forecasts, not a single eight-week forecast.
+
+If the automatic download doesn't work, download the [official archive](https://archive.ics.uci.edu/dataset/352/online+retail) and run `python forecast.py --source "C:/path/to/online-retail.zip"` from the same Python environment. The extracted workbook is also supported.
